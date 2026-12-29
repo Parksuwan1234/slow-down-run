@@ -1087,6 +1087,8 @@ if(typeof module!=='undefined')module.exports=Story;
  function newCanvas(w,h){let a=document.createElement('canvas');a.width=w;a.height=h;return a}
  function fit(){
    const sw=shell.clientWidth||innerWidth,sh=shell.clientHeight||innerHeight;
+   // An embed can load at 0 × 0 before its host has assigned a size.
+   if(!(sw>0 && sh>0))return;
    const {w,h}=T.design(sw,sh), ratio=Math.min(sw/w,sh/h);
    // Cache only one background. Limit the backing store on very large monitors.
    const px=Math.min(Math.max(.73,ratio*(devicePixelRatio||1)),Math.sqrt(2400000/(w*h)));
@@ -1308,7 +1310,7 @@ if(typeof module!=='undefined')module.exports=Story;
    }
  }
  document.addEventListener('keydown',e=>{
-   if(e.metaKey||e.altKey||e.ctrlKey||e.isComposing)return;
+   if(!bg||e.metaKey||e.altKey||e.ctrlKey||e.isComposing)return;
    const s=u.state,k=e.key.toLowerCase();
    let doIt='',dir=1;
    if(k===' '&&s==='play'){
@@ -1333,7 +1335,8 @@ if(typeof module!=='undefined')module.exports=Story;
  });
  function frame(now){
    const s=u.state,run=s==='play'||s==='count',animate=run||s==='home'||s==='end';
-   if(!document.hidden){
+   if(!document.hidden&&!bg)fit();
+   if(!document.hidden&&bg){
      if(lastTick&&animate)activeTime+=Math.min(60,Math.max(0,now-lastTick))*.001;
      lastTick=now;u.seconds=activeTime;u.motion=!motion.matches;
      if(run)advance(clock());
